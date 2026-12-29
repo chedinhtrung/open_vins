@@ -49,8 +49,6 @@ ROS2Visualizer::ROS2Visualizer(std::shared_ptr<rclcpp::Node> node, std::shared_p
   PRINT_DEBUG("Publishing: %s\n", pub_poseimu->get_topic_name());
   pub_odomimu = node->create_publisher<nav_msgs::msg::Odometry>("odomimu", 2);
   PRINT_DEBUG("Publishing: %s\n", pub_odomimu->get_topic_name());
-  pub_pathimu = node->create_publisher<nav_msgs::msg::Path>("pathimu", 2);
-  PRINT_DEBUG("Publishing: %s\n", pub_pathimu->get_topic_name());
 
   // 3D points publishing
   pub_points_msckf = node->create_publisher<sensor_msgs::msg::PointCloud2>("points_msckf", 2);
@@ -621,26 +619,6 @@ void ROS2Visualizer::publish_state() {
     }
   }
   pub_poseimu->publish(poseIinM);
-
-  //=========================================================
-  //=========================================================
-
-  // Append to our pose vector
-  geometry_msgs::msg::PoseStamped posetemp;
-  posetemp.header = poseIinM.header;
-  posetemp.pose = poseIinM.pose.pose;
-  poses_imu.push_back(posetemp);
-
-  // Create our path (imu)
-  // NOTE: We downsample the number of poses as needed to prevent rviz crashes
-  // NOTE: https://github.com/ros-visualization/rviz/issues/1107
-  nav_msgs::msg::Path arrIMU;
-  arrIMU.header.stamp = _node->now();
-  arrIMU.header.frame_id = "global";
-  for (size_t i = 0; i < poses_imu.size(); i += std::floor((double)poses_imu.size() / 16384.0) + 1) {
-    arrIMU.poses.push_back(poses_imu.at(i));
-  }
-  pub_pathimu->publish(arrIMU);
 }
 
 void ROS2Visualizer::publish_images() {
